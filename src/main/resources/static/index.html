@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Leak Protection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff5252;
+        }
+
+        .results-container {
+            margin-top: 20px;
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+
+        .result-item.safe {
+            border-left-color: #51cf66;
+        }
+
+        .result-item.risky {
+            border-left-color: #ff6b6b;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .result-filename {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .result-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .status-safe {
+            background: #d3f9d8;
+            color: #2f9e44;
+        }
+
+        .status-risky {
+            background: #ffe0e0;
+            color: #c92a2a;
+        }
+
+        .result-details {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .matches-list {
+            background: white;
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+
+        .match-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.85em;
+        }
+
+        .match-item:last-child {
+            border-bottom: none;
+        }
+
+        .match-type {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            margin-right: 8px;
+            font-weight: 600;
+        }
+
+        .match-value {
+            color: #ff6b6b;
+            font-family: monospace;
+        }
+
+        .statistics {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .statistics h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #ffe0e0;
+            color: #c92a2a;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .success-message {
+            background: #d3f9d8;
+            color: #2f9e44;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Data Leak Protection System</h1>
+            <p>Scan documents for sensitive information using Apache Tika</p>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>📁 Single File Scan</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">Click or drag file here</div>
+                    <div class="upload-hint">Supports: PDF, DOC, DOCX, XLS, XLSX, TXT, and more</div>
+                    <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.ppt,.pptx,.jpg,.png">
+                </div>
+                <div class="button-group">
+                    <button class="btn-primary" onclick="triggerFileInput()">Choose File</button>
+                    <button class="btn-secondary" onclick="clearResults()">Clear</button>
+                </div>
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Scanning file...</p>
+                </div>
+                <div class="error-message" id="errorMessage"></div>
+                <div class="success-message" id="successMessage"></div>
+                <div class="results-container" id="resultsContainer"></div>
+            </div>
+
+            <div class="card">
+                <h2>📊 Batch Upload</h2>
+                <div class="upload-area" id="uploadAreaBatch">
+                    <div class="upload-icon">📦</div>
+                    <div class="upload-text">Click or drag multiple files</div>
+                    <div class="upload-hint">Upload multiple files at once</div>
+                    <input type="file" id="fileInputBatch" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.ppt,.pptx,.jpg,.png">
+                </div>
+                <div class="button-group">
+                    <button class="btn-primary" onclick="triggerBatchFileInput()">Choose Files</button>
+                    <button class="btn-secondary" onclick="clearBatchResults()">Clear</button>
+                </div>
+                <div class="loading" id="loadingBatch">
+                    <div class="spinner"></div>
+                    <p>Scanning files...</p>
+                </div>
+                <div class="results-container" id="batchResultsContainer"></div>
+            </div>
+        </div>
+
+        <div class="statistics">
+            <h2>📈 Scan Statistics</h2>
+            <div class="button-group" style="margin-bottom: 20px;">
+                <button class="btn-primary" onclick="loadStatistics()">Refresh Statistics</button>
+                <button class="btn-danger" onclick="clearHistory()">Clear History</button>
+            </div>
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalScans">0</div>
+                    <div class="stat-label">Total Scans</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="safeFiles">0</div>
+                    <div class="stat-label">Safe Files</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="riskyFiles">0</div>
+                    <div class="stat-label">Risky Files</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgScanTime">0ms</div>
+                    <div class="stat-label">Avg Scan Time</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/scan';
+
+        // Single file upload
+        document.getElementById('uploadArea').addEventListener('click', () => {
+            document.getElementById('fileInput').click();
+        });
+
+        document.getElementById('uploadArea').addEventListener('dragover', (e) => {
+            e.preventDefault();
+            document.getElementById('uploadArea').classList.add('dragover');
+        });
+
+        document.getElementById('uploadArea').addEventListener('dragleave', () => {
+            document.getElementById('uploadArea').classList.remove('dragover');
+        });
+
+        document.getElementById('uploadArea').addEventListener('drop', (e) => {
+            e.preventDefault();
+            document.getElementById('uploadArea').classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('fileInput').files = files;
+                scanSingleFile();
+            }
+        });
+
+        document.getElementById('fileInput').addEventListener('change', scanSingleFile);
+
+        // Batch file upload
+        document.getElementById('uploadAreaBatch').addEventListener('click', () => {
+            document.getElementById('fileInputBatch').click();
+        });
+
+        document.getElementById('uploadAreaBatch').addEventListener('dragover', (e) => {
+            e.preventDefault();
+            document.getElementById('uploadAreaBatch').classList.add('dragover');
+        });
+
+        document.getElementById('uploadAreaBatch').addEventListener('dragleave', () => {
+            document.getElementById('uploadAreaBatch').classList.remove('dragover');
+        });
+
+        document.getElementById('uploadAreaBatch').addEventListener('drop', (e) => {
+            e.preventDefault();
+            document.getElementById('uploadAreaBatch').classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('fileInputBatch').files = files;
+                scanBatchFiles();
+            }
+        });
+
+        document.getElementById('fileInputBatch').addEventListener('change', scanBatchFiles);
+
+        function triggerFileInput() {
+            document.getElementById('fileInput').click();
+        }
+
+        function triggerBatchFileInput() {
+            document.getElementById('fileInputBatch').click();
+        }
+
+        function scanSingleFile() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            showLoading('loading');
+            hideMessages();
+
+            fetch(`${API_BASE}/file`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading('loading');
+                displayResult(data, 'resultsContainer');
+                showSuccessMessage('File scanned successfully!');
+                loadStatistics();
+            })
+            .catch(error => {
+                hideLoading('loading');
+                showErrorMessage('Error scanning file: ' + error.message);
+                console.error('Error:', error);
+            });
+        }
+
+        function scanBatchFiles() {
+            const files = document.getElementById('fileInputBatch').files;
+            if (files.length === 0) return;
+
+            const formData = new FormData();
+            for (let file of files) {
+                formData.append('files', file);
+            }
+
+            showLoading('loadingBatch');
+
+            fetch(`${API_BASE}/files`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading('loadingBatch');
+                document.getElementById('batchResultsContainer').innerHTML = '';
+                data.forEach(result => {
+                    displayResult(result, 'batchResultsContainer');
+                });
+                showSuccessMessage('Batch scan completed!');
+                loadStatistics();
+            })
+            .catch(error => {
+                hideLoading('loadingBatch');
+                showErrorMessage('Error scanning files: ' + error.message);
+                console.error('Error:', error);
+            });
+        }
+
+        function displayResult(result, containerId) {
+            const container = document.getElementById(containerId);
+            const resultDiv = document.createElement('div');
+            const isSafe = !result.hasSensitiveInfo;
+            resultDiv.className = `result-item ${isSafe ? 'safe' : 'risky'}`;
+
+            let matchesHtml = '';
+            if (result.matches && result.matches.length > 0) {
+                matchesHtml = '<div class="matches-list">';
+                result.matches.forEach(match => {
+                    matchesHtml += `
+                        <div class="match-item">
+                            <span class="match-type">${match.type}</span>
+                            <span class="match-value">${match.matchedValue}</span>
+                            <br>
+                            <small>Line ${match.lineNumber}: ${match.context}</small>
+                        </div>
+                    `;
+                });
+                matchesHtml += '</div>';
+            }
+
+            resultDiv.innerHTML = `
+                <div class="result-header">
+                    <span class="result-filename">${result.fileName}</span>
+                    <span class="result-status ${isSafe ? 'status-safe' : 'status-risky'}">
+                        ${result.status}
+                    </span>
+                </div>
+                <div class="result-details">
+                    <strong>Scan Time:</strong> ${result.scanDurationMs}ms<br>
+                    <strong>Matches Found:</strong> ${result.matches ? result.matches.length : 0}
+                </div>
+                ${matchesHtml}
+            `;
+
+            container.appendChild(resultDiv);
+        }
+
+        function clearResults() {
+            document.getElementById('resultsContainer').innerHTML = '';
+            document.getElementById('fileInput').value = '';
+        }
+
+        function clearBatchResults() {
+            document.getElementById('batchResultsContainer').innerHTML = '';
+            document.getElementById('fileInputBatch').value = '';
+        }
+
+        function loadStatistics() {
+            fetch(`${API_BASE}/statistics`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('totalScans').textContent = data.totalScans || 0;
+                    document.getElementById('safeFiles').textContent = data.safeFiles || 0;
+                    document.getElementById('riskyFiles').textContent = data.riskyFiles || 0;
+                    document.getElementById('avgScanTime').textContent = (data.avgScanTime || 0) + 'ms';
+                })
+                .catch(error => console.error('Error loading statistics:', error));
+        }
+
+        function clearHistory() {
+            if (confirm('Are you sure you want to clear all scan history?')) {
+                fetch(`${API_BASE}/history`, { method: 'DELETE' })
+                    .then(() => {
+                        loadStatistics();
+                        showSuccessMessage('History cleared!');
+                    })
+                    .catch(error => showErrorMessage('Error clearing history: ' + error.message));
+            }
+        }
+
+        function showLoading(id) {
+            document.getElementById(id).style.display = 'block';
+        }
+
+        function hideLoading(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        function showErrorMessage(message) {
+            const elem = document.getElementById('errorMessage');
+            elem.textContent = message;
+            elem.style.display = 'block';
+            setTimeout(() => elem.style.display = 'none', 5000);
+        }
+
+        function showSuccessMessage(message) {
+            const elem = document.getElementById('successMessage');
+            elem.textContent = message;
+            elem.style.display = 'block';
+            setTimeout(() => elem.style.display = 'none', 5000);
+        }
+
+        function hideMessages() {
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        // Load statistics on page load
+        window.addEventListener('load', loadStatistics);
+    </script>
+</body>
+</html>
